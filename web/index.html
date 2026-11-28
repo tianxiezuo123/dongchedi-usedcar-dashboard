@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>懂车帝性能车二手行情 · BMW M3 / M4 &amp; Porsche 911</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="top-accent-stripe" aria-hidden="true">
+    <span class="stripe-m-blue"></span>
+    <span class="stripe-m-dark"></span>
+    <span class="stripe-m-red"></span>
+    <span class="stripe-porsche"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">M·911</div>
+        <div class="brand-text">
+          <div class="brand-title">性能车二手行情终端</div>
+          <div class="brand-sub">懂车帝实时数据源 · BMW M3 / M4 &amp; Porsche 911</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="页面切换">
+        <button class="nav-tab active" data-page="overview" role="tab" aria-selected="true">
+          <span class="tab-num">01</span>
+          <span>行情首页 · 价格幅度与最值</span>
+        </button>
+        <button class="nav-tab" data-page="listings" role="tab" aria-selected="false">
+          <span class="tab-num">02</span>
+          <span>车源详情 · 价格与配置库</span>
+          <span class="tab-badge" id="nav-total-count">-</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="sync-meta">
+          <span class="sync-dot" id="sync-dot"></span>
+          <span id="last-updated">加载数据中...</span>
+        </div>
+        <button class="btn-refresh" id="btn-refresh" title="重新从懂车帝拉取最新全量二手车行情">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>实时更新</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="refresh-banner hidden" id="refresh-banner">
+    <div class="refresh-banner-inner">
+      <div class="spinner"></div>
+      <span id="refresh-message">正在连接懂车帝抓取最新车源...</span>
+    </div>
+  </div>
+
+  <main class="main-container">
+    <!-- ==================== PAGE 1: 首页（价格变化幅度 & 最低/最高值） ==================== -->
+    <section id="page-overview" class="page active" aria-label="行情首页">
+      <div class="scope-bar">
+        <div class="scope-left">
+          <div class="segmented" id="year-scope-group" role="group" aria-label="年款统计口径">
+            <button class="seg-btn active" data-scope="all">全部年款</button>
+            <button class="seg-btn" data-scope="recent5">近5年主流 (2021+)</button>
+            <button class="seg-btn" data-scope="recent3">近3年准新 (2023+)</button>
+          </div>
+
+          <label class="inline-select">
+            <span>统计城市</span>
+            <select id="overview-city-select">
+              <option value="ALL">全国全部城市</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="scope-right">
+          <span class="scope-summary" id="overview-scope-summary">共 - 台有效报价车源</span>
+          <button class="btn-secondary" id="btn-goto-listings">
+            进入第二页：查看详细配置与车源 →
+          </button>
+        </div>
+      </div>
+
+      <!-- 三台车核心最值与变化幅度卡片 -->
+      <div class="hero-grid" id="hero-cards"></div>
+
+      <!-- 图表行 1：区间哑铃图 + 价格段分布 -->
+      <div class="charts-grid-2">
+        <article class="panel panel-wide">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">价格区间与变化幅度对比（最低 · P10 · 中位 · P90 · 最高）</h2>
+              <p class="panel-desc">细线表示最低至最高价跨度，实心色条为主流 80% 车源成交区间（P10–P90），菱形为中位价；点击任意行直达第二页筛选。</p>
+            </div>
+            <div class="panel-controls">
+              <div class="segmented segmented-sm" id="range-scale-group">
+                <button class="seg-btn active" data-scale="focus">聚焦主流 (≤220万)</button>
+                <button class="seg-btn" data-scale="full">全量线性</button>
+              </div>
+              <div class="segmented segmented-sm" id="range-mode-group">
+                <button class="seg-btn active" data-mode="model">按三车总览</button>
+                <button class="seg-btn" data-mode="generation">按底盘世代拆解</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-stage" id="chart-range"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">价格带车源密度分布</h2>
+              <p class="panel-desc">对比三车在不同预算区间（万元）的车源占比或数量分布。</p>
+            </div>
+            <div class="segmented segmented-sm" id="bucket-mode-group">
+              <button class="seg-btn active" data-bmode="pct">按占比 (%)</button>
+              <button class="seg-btn" data-bmode="count">按台数</button>
+            </div>
+          </div>
+          <div class="chart-stage" id="chart-buckets"></div>
+        </article>
+      </div>
+
+      <!-- 图表行 2：跨年款折旧曲线 & 价格波动带宽 -->
+      <article class="panel panel-full">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">跨年款价格变化趋势与波动带宽</h2>
+            <p class="panel-desc">展示各年款中位价曲线及同年款价格波动幅度（半透明阴影带）；点击任意节点跳转至该年款车源。</p>
+          </div>
+          <div class="panel-controls">
+            <div class="series-toggles" id="trend-series-toggles">
+              <label class="chip-toggle m3"><input type="checkbox" value="宝马M3" checked /><span>宝马 M3</span></label>
+              <label class="chip-toggle m4"><input type="checkbox" value="宝马M4" checked /><span>宝马 M4</span></label>
+              <label class="chip-toggle p911"><input type="checkbox" value="保时捷911" checked /><span>保时捷 911</span></label>
+            </div>
+            <div class="segmented segmented-sm" id="trend-metric-group">
+              <button class="seg-btn active" data-metric="price_core">中位价 + P10–P90主流带</button>
+              <button class="seg-btn" data-metric="price_full">全量极值 (Min–Max)</button>
+              <button class="seg-btn" data-metric="residual">平均残值率(%)</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-stage chart-stage-tall" id="chart-trend"></div>
+      </article>
+
+      <!-- 模块 4：历史采集快照波动追踪 -->
+      <article class="panel panel-full">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">历史采集快照 · 多期行情波动记录</h2>
+            <p class="panel-desc">每次点击右上角「实时更新」或运行爬虫脚本，系统会自动归档一份真实快照并计算每台车中位价与最值的涨跌幅度。</p>
+          </div>
+          <span class="snapshot-count-pill" id="snapshot-count-pill">已记录 0 期快照</span>
+        </div>
+        <div id="snapshot-history-wrap"></div>
+      </article>
+    </section>
+
+    <!-- ==================== PAGE 2: 第二页（详细车源价格与配置） ==================== -->
+    <section id="page-listings" class="page" aria-label="详细车源价格与配置">
+      <div class="filter-panel">
+        <div class="filter-row-top">
+          <div class="model-pills" id="list-model-pills">
+            <button class="pill active" data-model="ALL">全部车型 <span class="pill-cnt" data-cnt="ALL">0</span></button>
+            <button class="pill pill-m3" data-model="宝马M3">宝马 M3 <span class="pill-cnt" data-cnt="宝马M3">0</span></button>
+            <button class="pill pill-m4" data-model="宝马M4">宝马 M4 <span class="pill-cnt" data-cnt="宝马M4">0</span></button>
+            <button class="pill pill-911" data-model="保时捷911">保时捷 911 <span class="pill-cnt" data-cnt="保时捷911">0</span></button>
+          </div>
+
+          <div class="view-and-export">
+            <div class="segmented segmented-sm" id="view-mode-group">
+              <button class="seg-btn active" data-view="table">配置明细表</button>
+              <button class="seg-btn" data-view="cards">实车卡片</button>
+            </div>
+            <button class="btn-secondary btn-sm" id="btn-export-filtered">导出当前 CSV</button>
+            <button class="btn-ghost btn-sm" id="btn-reset-filters">重置筛选</button>
+          </div>
+        </div>
+
+        <div class="filter-row-controls">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="filter-search" placeholder="搜索版本/配置/关键词（如 雷霆、Turbo S、GT3、手动、敞篷、一口价）" />
+          </div>
+
+          <select id="filter-generation" aria-label="底盘世代"><option value="ALL">全部底盘世代</option></select>
+          <select id="filter-drivetrain" aria-label="驱动形式"><option value="ALL">全部驱动</option></select>
+          <select id="filter-body" aria-label="车身形式"><option value="ALL">全部车身</option></select>
+          <select id="filter-city" aria-label="城市"><option value="ALL">全部城市</option></select>
+
+          <div class="range-input-group">
+            <span>报价(万)</span>
+            <input type="number" id="filter-price-min" placeholder="最低" min="0" step="5" />
+            <span>-</span>
+            <input type="number" id="filter-price-max" placeholder="最高" min="0" step="5" />
+          </div>
+
+          <div class="range-input-group">
+            <span>年款</span>
+            <input type="number" id="filter-year-min" placeholder="起始" min="1995" max="2027" />
+            <span>-</span>
+            <input type="number" id="filter-year-max" placeholder="截止" min="1995" max="2027" />
+          </div>
+
+          <select id="filter-sort" aria-label="排序方式">
+            <option value="price_asc">价格：从低到高</option>
+            <option value="price_desc">价格：从高到低</option>
+            <option value="year_desc">年款：从新到旧</option>
+            <option value="mileage_asc">里程：从少到多</option>
+            <option value="residual_asc">残值率：从低到高（性价比）</option>
+            <option value="discount_desc">较新车立省最多</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 筛选结果实时统计条 -->
+      <div class="subset-stats-bar" id="subset-stats-bar"></div>
+
+      <!-- 数据列表主体（表格视图 / 卡片视图） -->
+      <div id="listings-container"></div>
+
+      <!-- 分页条 -->
+      <div class="pagination" id="pagination"></div>
+    </section>
+  </main>
+
+  <!-- 底部对比悬浮条 -->
+  <div class="compare-dock hidden" id="compare-dock">
+    <div class="compare-dock-info">
+      <strong>已选对比车辆 (<span id="compare-count">0</span>/3)</strong>
+      <div class="compare-chips" id="compare-chips"></div>
+    </div>
+    <div class="compare-dock-actions">
+      <button class="btn-ghost btn-sm" id="btn-clear-compare">清空</button>
+      <button class="btn-primary btn-sm" id="btn-open-compare">并排对比价格与配置</button>
+    </div>
+  </div>
+
+  <!-- 单车配置与价格详情弹窗 -->
+  <div class="modal-backdrop hidden" id="detail-modal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-detail">
+      <button class="modal-close" id="detail-modal-close" aria-label="关闭">&times;</button>
+      <div id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 多车配置对比弹窗 -->
+  <div class="modal-backdrop hidden" id="compare-modal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-compare">
+      <button class="modal-close" id="compare-modal-close" aria-label="关闭">&times;</button>
+      <h2 class="modal-heading">车型价格与配置并排对比</h2>
+      <div id="compare-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 图表悬浮 Tooltip -->
+  <div class="chart-tooltip hidden" id="chart-tooltip"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
